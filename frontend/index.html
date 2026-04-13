@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a1d2e" />
+  <meta name="description" content="Track daily work activities and store proof." />
+  <link rel="manifest" href="manifest.json?v=3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WorkLog" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <title>WorkLog Pro</title>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css" />
+  <link rel="stylesheet" href="style.css?v=10" />
+</head>
+<body>
+
+<!-- ══ AUTH OVERLAY ════════════════════════════════════════════════════════════ -->
+<div id="auth-overlay" aria-modal="true" role="dialog" aria-label="Sign in">
+  <div class="auth-brand">
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="16" y1="13" x2="8" y2="13"/>
+      <line x1="16" y1="17" x2="8" y2="17"/>
+    </svg>
+    <span>Work<span class="accent">Log</span> Pro</span>
+  </div>
+
+  <!-- Login panel -->
+  <div id="auth-login-panel" class="auth-panel">
+    <h2 class="auth-title">Welcome back</h2>
+    <p class="auth-sub">Sign in to your work log</p>
+    <form id="auth-login-form" novalidate>
+      <div class="field">
+        <label for="auth-username">Username</label>
+        <input type="text" id="auth-username" autocomplete="username" autocorrect="off" autocapitalize="off" spellcheck="false" required maxlength="60" placeholder="your_username" />
+        <div class="field-error" id="auth-err-username"></div>
+      </div>
+      <div class="field">
+        <label for="auth-password">Password</label>
+        <div style="position:relative;">
+          <input type="password" id="auth-password" autocomplete="current-password" required maxlength="200" placeholder="••••••••" />
+          <button type="button" class="pwd-toggle" id="pwd-toggle-login" aria-label="Show password" tabindex="-1">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="field-error" id="auth-err-password"></div>
+      </div>
+      <div class="field-error" id="auth-err-global" style="margin-bottom:.5rem;text-align:center;"></div>
+      <button type="submit" class="btn btn-primary btn-full" id="auth-login-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Sign In
+      </button>
+    </form>
+    <p class="auth-switch" id="auth-to-register-wrap">
+      No account? <button type="button" id="auth-to-register" class="auth-link">Create one</button>
+    </p>
+  </div>
+
+  <!-- Register panel -->
+  <div id="auth-register-panel" class="auth-panel hidden">
+    <h2 class="auth-title">Create account</h2>
+    <p class="auth-sub">Register a new account</p>
+    <form id="auth-register-form" novalidate>
+      <div class="field">
+        <label for="reg-username">Username <span class="required">*</span></label>
+        <input type="text" id="reg-username" autocomplete="username" autocorrect="off" autocapitalize="off" spellcheck="false" required minlength="3" maxlength="40" placeholder="choose_a_username" />
+        <div class="field-error" id="reg-err-username"></div>
+      </div>
+      <div class="field">
+        <label for="reg-password">Password <span class="required">*</span></label>
+        <div style="position:relative;">
+          <input type="password" id="reg-password" autocomplete="new-password" required minlength="8" maxlength="200" placeholder="Min 8 characters" />
+          <button type="button" class="pwd-toggle" id="pwd-toggle-reg" aria-label="Show password" tabindex="-1">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="field-error" id="reg-err-password"></div>
+      </div>
+      <div class="field">
+        <label for="reg-password2">Confirm password <span class="required">*</span></label>
+        <input type="password" id="reg-password2" autocomplete="new-password" required maxlength="200" placeholder="Repeat password" />
+        <div class="field-error" id="reg-err-password2"></div>
+      </div>
+      <div class="field-error" id="reg-err-global" style="margin-bottom:.5rem;text-align:center;"></div>
+      <button type="submit" class="btn btn-primary btn-full" id="auth-register-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        Create Account
+      </button>
+    </form>
+    <p class="auth-switch">Already have an account? <button type="button" id="auth-to-login" class="auth-link">Sign in</button></p>
+  </div>
+</div><!-- #auth-overlay -->
+
+<!-- ══ APP ══════════════════════════════════════════════════════════════════════ -->
+<div id="app" class="hidden">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+        <polyline points="10 9 9 9 8 9"/>
+      </svg>
+      Work<span class="accent">Log</span>&nbsp;Pro
+    </div>
+    <div class="topbar-actions">
+      <span id="offline-badge" class="tag hidden" style="pointer-events:none">Offline</span>
+      <button id="btn-notifications" class="btn btn-ghost topbar-action-btn notif-btn" title="Notifications" aria-label="Notifications">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span id="notif-badge" class="notif-badge hidden">0</span>
+      </button>
+      <span id="topbar-user" class="topbar-username"></span>
+      <button id="btn-logout" class="btn btn-ghost topbar-action-btn" title="Sign out" aria-label="Sign out">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ══ DASHBOARD ════════════════════════════════════════════════ -->
+    <section id="page-dashboard" class="page active" aria-label="Dashboard">
+
+      <!-- Stats bar -->
+      <div class="stat-bar">
+        <div class="stat-card">
+          <div class="num" id="stat-total">—</div>
+          <div class="lbl">Logs</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="stat-task-total">—</div>
+          <div class="lbl">Tasks</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="stat-task-done">—</div>
+          <div class="lbl">Done</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="stat-task-overdue" style="color:#ff8fa3;">—</div>
+          <div class="lbl">Overdue</div>
+        </div>
+      </div>
+
+      <div class="pro-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Performance</span>
+            <span class="mini-kpi" id="stat-completion-rate">—%</span>
+          </div>
+          <div class="mini-metrics">
+            <div class="mini-metric"><span>In Progress</span><strong id="stat-task-doing">—</strong></div>
+            <div class="mini-metric"><span>Todo</span><strong id="stat-task-todo">—</strong></div>
+            <div class="mini-metric"><span>Avg Time</span><strong id="stat-avg-hours">—h</strong></div>
+            <div class="mini-metric"><span>vs Prev.</span><strong id="stat-period-delta">—</strong></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Task Priority Mix</span>
+          </div>
+          <div class="status-dots" id="priority-dots"></div>
+        </div>
+      </div>
+
+      <!-- Activity chart -->
+      <div class="chart-card" id="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">Last 7 days</span>
+          <div class="status-dots" id="status-dots"></div>
+        </div>
+        <div class="chart-bars" id="weekly-chart">
+          <div class="loader" style="padding:.75rem"><div class="spinner"></div></div>
+        </div>
+        <div class="top-cats" id="top-cats"></div>
+      </div>
+
+      <div class="pro-grid">
+        <div class="chart-card hero-panel">
+          <div class="chart-header">
+            <span class="chart-title">Top Performance</span>
+          </div>
+          <div id="perf-list" class="stack-list"></div>
+        </div>
+        <div class="chart-card accent-panel">
+          <div class="chart-header">
+            <span class="chart-title">Execution Pulse</span>
+            <span class="mini-kpi" id="stat-starred">—</span>
+          </div>
+          <div class="hero-copy">
+            <strong id="hero-title">Focus on high impact execution</strong>
+            <p id="hero-text">Track delivery, spot delays early and keep teams aligned in one workflow.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">Upcoming Deadlines</span>
+          <div style="display:flex;gap:.5rem;">
+            <button class="btn btn-ghost" id="btn-export-excel" title="Export logs to Excel">Excel Logs</button>
+            <button class="btn btn-ghost" id="btn-export-pdf" title="Export logs to PDF">PDF Logs</button>
+          </div>
+        </div>
+        <div id="calendar-deadlines" class="stack-list"></div>
+      </div>
+    </section>
+
+    <section id="page-logs" class="page" aria-label="Logs">
+      <div class="search-wrap">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input class="search-input" type="search" id="search-input" placeholder="Search logs…" aria-label="Search entries" autocomplete="off" />
+        <button class="filter-toggle-btn" id="filter-toggle" aria-label="Toggle advanced filters" title="Filters">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          <span id="filter-active-dot" class="filter-dot hidden"></span>
+        </button>
+      </div>
+
+      <div class="chip-row" id="chip-row">
+        <button class="chip active" data-status="">All</button>
+        <button class="chip chip-done" data-status="done">Done</button>
+        <button class="chip chip-pending" data-status="pending">Pending</button>
+        <button class="chip chip-escalated" data-status="escalated">Escalated</button>
+        <button class="chip chip-star" data-starred="1">⭐ Starred</button>
+      </div>
+
+      <div class="adv-filters hidden" id="adv-filters">
+        <div class="adv-filter-grid">
+          <div class="field">
+            <label for="filter-from">From date</label>
+            <input type="date" id="filter-from" />
+          </div>
+          <div class="field">
+            <label for="filter-to">To date</label>
+            <input type="date" id="filter-to" />
+          </div>
+          <div class="field">
+            <label for="filter-category">Category</label>
+            <input type="text" id="filter-category" placeholder="Filter by category…" list="cat-filter-list" autocomplete="off" />
+            <datalist id="cat-filter-list"></datalist>
+          </div>
+          <div class="field">
+            <label for="filter-sort">Sort</label>
+            <select id="filter-sort">
+              <option value="desc">Newest first</option>
+              <option value="asc">Oldest first</option>
+            </select>
+          </div>
+        </div>
+        <div class="adv-filter-actions">
+          <button class="btn btn-ghost" id="btn-clear-filters">Clear filters</button>
+          <div style="display:flex;gap:.5rem;">
+            <button class="btn btn-ghost" id="btn-export-csv" title="Export CSV">CSV</button>
+            <button class="btn btn-ghost" id="btn-print" title="Print / Save as PDF">Print</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="entry-list" class="entry-list" role="list" aria-live="polite">
+        <div class="loader"><div class="spinner"></div></div>
+      </div>
+      <button id="load-more" class="load-more-btn hidden">Load more</button>
+    </section>
+
+    <!-- ══ TASKS ═══════════════════════════════════════════════════ -->
+    <section id="page-tasks" class="page" aria-label="Tasks">
+      <div class="form-card" style="margin-bottom:1rem;">
+        <div class="form-title">Task Management</div>
+        <div class="task-toolbar">
+          <input class="search-input" type="search" id="task-search" placeholder="Search tasks…" autocomplete="off" />
+          <select id="task-filter-status">
+            <option value="">All status</option>
+            <option value="todo">Todo</option>
+            <option value="doing">Doing</option>
+            <option value="done">Done</option>
+          </select>
+          <select id="task-filter-priority">
+            <option value="">All priority</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <select id="task-filter-user">
+            <option value="">All users</option>
+          </select>
+          <button class="btn btn-ghost" id="task-overdue-toggle">Overdue</button>
+        </div>
+        <div class="task-toolbar" style="margin-top:.75rem;">
+          <div class="view-switch">
+            <button class="chip active task-view-btn" data-view="kanban">Kanban</button>
+            <button class="chip task-view-btn" data-view="list">List</button>
+            <button class="chip task-view-btn" data-view="calendar">Calendar</button>
+          </div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+            <button class="btn btn-ghost" id="btn-task-export-excel">Excel Tasks</button>
+            <button class="btn btn-ghost" id="btn-task-export-pdf">PDF Tasks</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-card" style="margin-bottom:1rem;">
+        <div class="form-title">Create Task</div>
+        <form id="task-form" novalidate>
+          <input type="hidden" id="task-id" />
+          <div class="field">
+            <label for="task-title">Title <span class="required">*</span></label>
+            <input type="text" id="task-title" maxlength="255" placeholder="Prepare monthly report" required />
+            <div class="field-error" id="task-err-title"></div>
+          </div>
+          <div class="field">
+            <label for="task-description">Description</label>
+            <textarea id="task-description" rows="3" maxlength="4000" placeholder="Task details, expected output, blockers…"></textarea>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="task-priority">Priority</label>
+              <select id="task-priority">
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="task-status">Status</label>
+              <select id="task-status">
+                <option value="todo">Todo</option>
+                <option value="doing">Doing</option>
+                <option value="done">Done</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="task-deadline">Deadline</label>
+              <input type="date" id="task-deadline" />
+            </div>
+            <div class="field">
+              <label for="task-assigned-to">Assign To</label>
+              <select id="task-assigned-to">
+                <option value="">Unassigned</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="task-linked-entry">Linked WorkLog</label>
+            <select id="task-linked-entry">
+              <option value="">No linked log</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" id="task-reset">Clear</button>
+            <button type="submit" class="btn btn-primary" id="task-submit">Save Task</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="task-view-kanban" class="task-view active">
+        <div class="kanban-grid">
+          <div class="kanban-column" data-status="todo">
+            <div class="kanban-title">Todo</div>
+            <div class="kanban-list" id="kanban-todo"></div>
+          </div>
+          <div class="kanban-column" data-status="doing">
+            <div class="kanban-title">Doing</div>
+            <div class="kanban-list" id="kanban-doing"></div>
+          </div>
+          <div class="kanban-column" data-status="done">
+            <div class="kanban-title">Done</div>
+            <div class="kanban-list" id="kanban-done"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="task-view-list" class="task-view">
+        <div id="task-list" class="entry-list"></div>
+      </div>
+
+      <div id="task-view-calendar" class="task-view">
+        <div id="task-calendar" class="stack-list"></div>
+      </div>
+    </section>
+
+    <section id="page-docs" class="page" aria-label="Document Hub">
+      <div class="form-card doc-hub-shell" style="margin-bottom:1rem;">
+        <div class="form-title">Document Hub</div>
+        <div class="task-toolbar doc-hub-filters">
+          <input class="search-input" type="search" id="docs-search" placeholder="Search documents…" autocomplete="off" />
+          <select id="docs-filter-source">
+            <option value="">All sources</option>
+            <option value="library">Hub Library</option>
+            <option value="entry_attachment">Entry Attachments</option>
+            <option value="entry_image">Entry Images</option>
+          </select>
+          <select id="docs-filter-type">
+            <option value="">All types</option>
+            <option value="pdf">PDF</option>
+            <option value="xlsx">XLSX</option>
+            <option value="csv">CSV</option>
+            <option value="txt">TXT</option>
+            <option value="image">Images</option>
+          </select>
+        </div>
+        <div class="task-toolbar doc-hub-actions" style="margin-top:.75rem;">
+          <button class="btn btn-primary icon-btn" id="btn-dochub-create" title="New document" aria-label="New document"><i class="fas fa-plus"></i></button>
+          <button class="btn btn-ghost icon-btn" id="btn-dochub-storage" title="Connect storage" aria-label="Connect storage"><i class="fas fa-folder-tree"></i></button>
+          <button class="btn btn-ghost icon-btn" id="btn-dochub-import" title="Import files" aria-label="Import files"><i class="fas fa-file-import"></i></button>
+          <button class="btn btn-ghost icon-btn" id="btn-dochub-refresh" title="Refresh" aria-label="Refresh"><i class="fas fa-rotate-right"></i></button>
+        </div>
+        <div id="dochub-storage-status" class="doc-hub-status">No storage directory connected.</div>
+        <input type="file" id="dochub-import-input" class="hidden" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.xls,.xlsx,.csv,.txt,image/*,application/pdf,text/plain,.csv" multiple />
+      </div>
+
+      <div class="pro-grid doc-hub-grid">
+        <div class="chart-card doc-hub-panel">
+          <div class="chart-header">
+            <span class="chart-title">App Storage</span>
+          </div>
+          <div id="dochub-list" class="stack-list"></div>
+        </div>
+        <div class="chart-card doc-hub-panel">
+          <div class="chart-header">
+            <span class="chart-title">Connected Device Storage</span>
+          </div>
+          <div id="dochub-device-list" class="stack-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ ADD ENTRY ═════════════════════════════════════════════════ -->
+    <section id="page-add" class="page" aria-label="Add Entry">
+      <div class="form-card">
+        <div class="form-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          New Log Entry
+          <!-- Star toggle in the header -->
+          <button type="button" id="add-star-btn" class="star-toggle" title="Mark as important" aria-label="Toggle star">★</button>
+          <input type="hidden" id="f-starred" value="0" />
+        </div>
+        <form id="add-form" novalidate>
+          <div class="field">
+            <label for="f-task">Task / Activity <span class="required">*</span></label>
+            <input type="text" id="f-task" name="task" placeholder="e.g. Submitted January report" maxlength="500" required autocomplete="off" />
+            <div class="field-error" id="err-task"></div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="f-action">Action</label>
+              <input type="text" id="f-action" name="action" placeholder="e.g. sent" maxlength="100" list="action-suggestions" autocomplete="off" />
+              <datalist id="action-suggestions">
+                <option value="sent"><option value="completed"><option value="submitted">
+                <option value="delivered"><option value="reviewed"><option value="approved">
+                <option value="fixed"><option value="reported"><option value="attended"><option value="called">
+              </datalist>
+            </div>
+            <div class="field">
+              <label for="f-target">Target / Person</label>
+              <input type="text" id="f-target" name="target" placeholder="e.g. Manager, HR" maxlength="100" autocomplete="off" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-note">Notes</label>
+            <textarea id="f-note" name="note" placeholder="Additional context, outcome…" maxlength="5000" rows="3"></textarea>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="f-status">Status</label>
+              <select id="f-status" name="status">
+                <option value="done">✅ Done</option>
+                <option value="pending">⏳ Pending</option>
+                <option value="escalated">🚨 Escalated</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-category">Category</label>
+              <input type="text" id="f-category" name="category" placeholder="e.g. Reports, HR" maxlength="80" list="category-list" autocomplete="off" />
+              <datalist id="category-list"></datalist>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-linked-task">Linked Task</label>
+            <select id="f-linked-task" name="linked_task_id">
+              <option value="">No linked task</option>
+            </select>
+          </div>
+          <div class="field">
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;">
+              <span>Attachments (images, PDF, Excel, CSV, TXT)</span>
+              <button type="button" class="btn btn-ghost" id="btn-create-document">New Document</button>
+            </label>
+            <label class="upload-zone" id="upload-zone" for="f-image">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+              <span id="upload-label">Tap to select or drop files</span>
+              <input type="file" id="f-image" name="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.xls,.xlsx,.csv,.txt,image/*,application/pdf,text/plain,.csv" multiple />
+            </label>
+            <div id="upload-preview"></div>
+            <div class="field-error" id="err-image"></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" id="btn-reset">Clear</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Save Entry
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ══ ENTRY DETAIL ══════════════════════════════════════════════ -->
+    <section id="page-detail" class="page" aria-label="Entry Detail">
+      <div class="detail-header">
+        <button class="detail-back btn btn-ghost" id="btn-back" aria-label="Back to list">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span style="font-weight:600;font-size:.95rem;color:var(--text-muted)">Entry Detail</span>
+      </div>
+      <div id="detail-content"></div>
+    </section>
+
+    <!-- ══ SETTINGS ══════════════════════════════════════════════════ -->
+    <section id="page-settings" class="page" aria-label="Settings">
+      <div class="form-card">
+
+        <div class="settings-section">
+          <div class="settings-title">Connection</div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="label">API Base URL</div>
+              <div class="desc">Backend endpoint for all requests</div>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:1.25rem;">
+            <input type="url" id="s-api-url" placeholder="http://localhost/backend" />
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-title">Display</div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="label">Entries per page</div>
+              <div class="desc">How many logs to load at once</div>
+            </div>
+            <select id="s-per-page" style="background:var(--surface);border:1px solid var(--glass-border);color:var(--text);border-radius:var(--radius);padding:.4rem .6rem;font-size:.85rem;">
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full" id="btn-save-settings">Save Settings</button>
+
+        <!-- Change password -->
+        <div class="settings-section" style="margin-top:1.75rem;">
+          <div class="settings-title">Security</div>
+          <div class="field">
+            <label for="s-cur-pwd">Current password</label>
+            <input type="password" id="s-cur-pwd" autocomplete="current-password" placeholder="••••••••" />
+          </div>
+          <div class="field">
+            <label for="s-new-pwd">New password</label>
+            <input type="password" id="s-new-pwd" autocomplete="new-password" placeholder="Min 8 characters" />
+          </div>
+          <div class="field">
+            <label for="s-new-pwd2">Confirm new password</label>
+            <input type="password" id="s-new-pwd2" autocomplete="new-password" placeholder="Repeat new password" />
+          </div>
+          <div class="field-error" id="s-pwd-error" style="margin-bottom:.5rem;"></div>
+          <button class="btn btn-ghost btn-full" id="btn-change-pwd">Change Password</button>
+        </div>
+
+        <div class="settings-section" style="margin-top:1.5rem;">
+          <div class="settings-title">PWA</div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="label">Install App</div>
+              <div class="desc">Add WorkLog Pro to home screen</div>
+            </div>
+            <button class="btn btn-ghost" id="btn-install" style="display:none">Install</button>
+            <span id="install-status" style="font-size:.8rem;color:var(--text-muted)">—</span>
+          </div>
+        </div>
+
+        <div class="settings-section" style="margin-top:1rem;">
+          <div class="settings-title">Notifications</div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="label">Browser notifications</div>
+              <div class="desc">Allow real desktop/mobile notifications for assigned tasks and alerts</div>
+            </div>
+            <button class="btn btn-ghost" id="btn-enable-notifications">Enable</button>
+          </div>
+          <div style="font-size:.8rem;color:var(--text-muted);margin-top:.5rem;" id="notification-permission-state">Unsupported</div>
+        </div>
+
+        <div class="settings-section" style="margin-top:1rem;">
+          <div class="settings-title">Registration</div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <div class="label">Public register</div>
+              <div class="desc">Allow new users to create accounts from the login page</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="s-allow-register" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div style="font-size:.8rem;color:var(--text-muted);margin-top:.5rem;" id="register-state-text">Loading…</div>
+        </div>
+
+        <div class="settings-section" style="margin-top:1rem;">
+          <div class="settings-title">Users & Roles</div>
+          <div id="settings-users" class="stack-list" style="margin-bottom:1rem;"></div>
+          <form id="create-user-form" novalidate>
+            <div class="field-row">
+              <div class="field">
+                <label for="su-display">Display name</label>
+                <input type="text" id="su-display" maxlength="100" placeholder="John Doe" />
+              </div>
+              <div class="field">
+                <label for="su-username">Username</label>
+                <input type="text" id="su-username" maxlength="40" placeholder="john" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="su-password">Password</label>
+                <input type="password" id="su-password" maxlength="200" placeholder="Min 8 chars" />
+              </div>
+              <div class="field">
+                <label for="su-role">Role</label>
+                <select id="su-role">
+                  <option value="staff">Staff</option>
+                  <option value="manager">Manager</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-error" id="su-error" style="margin-bottom:.5rem;"></div>
+            <button class="btn btn-ghost btn-full" id="btn-create-user" type="submit">Create User</button>
+          </form>
+        </div>
+
+        <div class="settings-section" style="margin-top:1rem;">
+          <div class="settings-title">About</div>
+          <div style="font-size:.82rem;color:var(--text-muted);line-height:1.8;">
+            <div>WorkLog Pro v3.0</div>
+            <div>WorkLog + Tasks + Dashboard + Notifications + Exports</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-btn active" data-page="dashboard" aria-label="Dashboard">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+        <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+      </svg>
+      Dashboard
+    </button>
+    <button class="nav-btn" data-page="logs" aria-label="Logs">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
+      </svg>
+      Logs
+    </button>
+    <button class="nav-btn" data-page="add" aria-label="Add entry">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="16"/>
+        <line x1="8"  y1="12" x2="16" y2="12"/>
+      </svg>
+      Add
+    </button>
+    <button class="nav-btn" data-page="tasks" aria-label="Tasks">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+      </svg>
+      Tasks
+    </button>
+    <button class="nav-btn" data-page="docs" aria-label="Document Hub">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <path d="M8 13h8"/>
+        <path d="M8 17h6"/>
+      </svg>
+      Docs
+    </button>
+    <button class="nav-btn" data-page="settings" aria-label="Settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      Settings
+    </button>
+  </nav>
+
+  <!-- ══ EDIT BOTTOM SHEET ════════════════════════════════════════════ -->
+  <div id="edit-backdrop" class="sheet-backdrop hidden"></div>
+  <div id="edit-panel" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Edit Entry">
+    <div class="sheet-handle"></div>
+    <div class="sheet-body">
+      <div class="sheet-header">
+        <div class="form-title" style="margin:0;">
+          Edit Entry
+          <button type="button" id="edit-star-btn" class="star-toggle" aria-label="Toggle star">★</button>
+          <input type="hidden" id="ef-starred" value="0" />
+        </div>
+        <button type="button" id="edit-close" class="btn btn-ghost" style="padding:.35rem .6rem;" aria-label="Close">✕</button>
+      </div>
+      <form id="edit-form" novalidate>
+        <input type="hidden" id="ef-id" />
+        <div class="field">
+          <label for="ef-task">Task / Activity <span class="required">*</span></label>
+          <input type="text" id="ef-task" maxlength="500" required autocomplete="off" />
+          <div class="field-error" id="err-ef-task"></div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ef-action">Action</label>
+            <input type="text" id="ef-action" maxlength="100" list="action-suggestions" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="ef-target">Target</label>
+            <input type="text" id="ef-target" maxlength="100" autocomplete="off" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="ef-note">Notes</label>
+          <textarea id="ef-note" rows="3" maxlength="5000"></textarea>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ef-status">Status</label>
+            <select id="ef-status">
+              <option value="done">✅ Done</option>
+              <option value="pending">⏳ Pending</option>
+              <option value="escalated">🚨 Escalated</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ef-category">Category</label>
+            <input type="text" id="ef-category" maxlength="80" list="category-list" autocomplete="off" />
+          </div>
+        </div>
+        <!-- Existing image -->
+        <div id="ef-existing-image" style="margin-bottom:.75rem;"></div>
+        <div class="field">
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;">
+            <span>Add / Replace Attachments</span>
+            <button type="button" class="btn btn-ghost" id="btn-edit-create-document">New Document</button>
+          </label>
+          <label class="upload-zone" id="ef-upload-zone" for="ef-image" style="padding:.85rem .75rem;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <span id="ef-upload-label">Upload files</span>
+            <input type="file" id="ef-image" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.xls,.xlsx,.csv,.txt,image/*,application/pdf,text/plain,.csv" multiple />
+          </label>
+          <div id="ef-upload-preview"></div>
+        </div>
+        <div class="form-actions" style="padding-bottom:.5rem;">
+          <button type="button" class="btn btn-ghost" id="edit-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="edit-save-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+</div>
+
+  <div id="docstudio-backdrop" class="sheet-backdrop hidden"></div>
+  <div id="docstudio-panel" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Document Studio">
+    <div class="sheet-handle"></div>
+    <div class="sheet-body docstudio-body">
+      <div class="sheet-header">
+        <div class="form-title" style="margin:0;">Document Studio</div>
+        <button type="button" id="docstudio-close" class="btn btn-ghost" style="padding:.35rem .6rem;" aria-label="Close">✕</button>
+      </div>
+      <div class="docstudio-toolbar">
+        <div class="field" style="margin:0;">
+          <label for="docstudio-name">File name</label>
+          <input type="text" id="docstudio-name" maxlength="255" placeholder="report.xlsx" />
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="docstudio-type">Type</label>
+          <select id="docstudio-type">
+            <option value="txt">TXT</option>
+            <option value="csv">CSV</option>
+            <option value="xlsx">XLSX</option>
+            <option value="pdf">PDF</option>
+          </select>
+        </div>
+      </div>
+      <div id="docstudio-meta" class="docstudio-meta"></div>
+      <div id="docstudio-error" class="field-error" style="margin-bottom:.75rem;"></div>
+
+      <section id="docstudio-text-section" class="docstudio-section hidden">
+        <div class="docstudio-section-head">
+          <strong>Text Content</strong>
+        </div>
+        <textarea id="docstudio-textarea" class="docstudio-textarea" placeholder="Write your text document here..."></textarea>
+      </section>
+
+      <section id="docstudio-sheet-section" class="docstudio-section hidden">
+        <div class="docstudio-section-head">
+          <div class="docstudio-sheet-tools">
+            <select id="docstudio-sheet-select"></select>
+            <button type="button" class="btn btn-ghost" id="docstudio-add-sheet">Add sheet</button>
+            <button type="button" class="btn btn-ghost" id="docstudio-add-row">Add row</button>
+            <button type="button" class="btn btn-ghost" id="docstudio-add-col">Add column</button>
+          </div>
+        </div>
+        <div id="docstudio-grid" class="docstudio-grid"></div>
+      </section>
+
+      <section id="docstudio-pdf-section" class="docstudio-section hidden">
+        <div class="docstudio-section-head">
+          <strong>PDF Builder</strong>
+          <button type="button" class="btn btn-ghost" id="docstudio-add-page">Add page</button>
+        </div>
+        <div class="docstudio-pdf-meta">
+          <input type="text" id="docstudio-pdf-title" maxlength="120" placeholder="PDF title" />
+          <input type="text" id="docstudio-pdf-author" maxlength="120" placeholder="Author" />
+          <input type="text" id="docstudio-pdf-subject" maxlength="120" placeholder="Subject" />
+        </div>
+        <label class="docstudio-checkbox hidden" id="docstudio-pdf-keep-wrap">
+          <input type="checkbox" id="docstudio-pdf-keep" checked />
+          <span>Keep existing PDF pages and append the pages written below</span>
+        </label>
+        <div id="docstudio-pdf-pages" class="docstudio-pdf-pages"></div>
+      </section>
+
+      <div class="form-actions" style="padding-bottom:.5rem;">
+        <button type="button" class="btn btn-ghost" id="docstudio-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="docstudio-save">Save Document</button>
+      </div>
+    </div>
+  </div>
+
+<!-- Print content (hidden, injected by JS before window.print()) -->
+<div id="print-content" class="print-only"></div>
+
+</div><!-- #app -->
+
+<!-- Toast + Lightbox -->
+<div class="toast-container" id="toast-container" aria-live="assertive" role="status"></div>
+<div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
+  <button class="lightbox-close" id="lightbox-close" aria-label="Close">&times;</button>
+  <img src="" alt="Proof image" id="lightbox-img" />
+</div>
+
+<div id="pdfviewer-backdrop" class="sheet-backdrop hidden"></div>
+<div id="pdfviewer-panel" class="sheet hidden pdfviewer-panel" role="dialog" aria-modal="true" aria-label="PDF viewer">
+  <div class="sheet-handle"></div>
+  <div class="sheet-body pdfviewer-body">
+    <div class="sheet-header pdfviewer-header">
+      <div class="pdfviewer-title-wrap">
+        <div class="form-title" style="margin:0;">PDF Viewer</div>
+        <div id="pdfviewer-filename" class="pdfviewer-filename"></div>
+      </div>
+      <div class="pdfviewer-toolbar">
+        <button type="button" class="btn btn-ghost icon-btn" id="pdfviewer-zoom-out" title="Zoom out" aria-label="Zoom out"><i class="fas fa-magnifying-glass-minus"></i></button>
+        <button type="button" class="btn btn-ghost icon-btn" id="pdfviewer-zoom-in" title="Zoom in" aria-label="Zoom in"><i class="fas fa-magnifying-glass-plus"></i></button>
+        <a class="btn btn-ghost icon-btn" id="pdfviewer-download" href="#" download title="Download" aria-label="Download"><i class="fas fa-download"></i></a>
+        <button type="button" class="btn btn-ghost icon-btn" id="pdfviewer-close" title="Close" aria-label="Close"><i class="fas fa-xmark"></i></button>
+      </div>
+    </div>
+    <div class="pdfviewer-controls">
+      <button type="button" class="btn btn-ghost icon-btn" id="pdfviewer-prev" title="Previous page" aria-label="Previous page"><i class="fas fa-chevron-left"></i></button>
+      <div class="pdfviewer-page-indicator"><span id="pdfviewer-page-current">1</span> / <span id="pdfviewer-page-total">1</span></div>
+      <button type="button" class="btn btn-ghost icon-btn" id="pdfviewer-next" title="Next page" aria-label="Next page"><i class="fas fa-chevron-right"></i></button>
+    </div>
+    <div id="pdfviewer-status" class="pdfviewer-status">Loading PDF…</div>
+    <div id="pdfviewer-canvas-wrap" class="pdfviewer-canvas-wrap hidden">
+      <canvas id="pdfviewer-canvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<div id="sheetviewer-backdrop" class="sheet-backdrop hidden"></div>
+<div id="sheetviewer-panel" class="sheet hidden pdfviewer-panel" role="dialog" aria-modal="true" aria-label="Spreadsheet viewer">
+  <div class="sheet-handle"></div>
+  <div class="sheet-body pdfviewer-body">
+    <div class="sheet-header pdfviewer-header">
+      <div class="pdfviewer-title-wrap">
+        <div class="form-title" style="margin:0;">Spreadsheet Viewer</div>
+        <div id="sheetviewer-filename" class="pdfviewer-filename"></div>
+      </div>
+      <div class="pdfviewer-toolbar">
+        <select id="sheetviewer-sheet-select" class="sheetviewer-select"></select>
+        <input type="search" id="sheetviewer-search" class="sheetviewer-search" placeholder="Search in sheet…" />
+        <button type="button" class="btn btn-ghost icon-btn" id="sheetviewer-clear-search" title="Clear search" aria-label="Clear search"><i class="fas fa-eraser"></i></button>
+        <button type="button" class="btn btn-ghost icon-btn" id="sheetviewer-reset-widths" title="Reset column widths" aria-label="Reset column widths"><i class="fas fa-arrows-left-right-to-line"></i></button>
+        <a class="btn btn-ghost icon-btn" id="sheetviewer-download" href="#" download title="Download" aria-label="Download"><i class="fas fa-download"></i></a>
+        <button type="button" class="btn btn-ghost icon-btn" id="sheetviewer-close" title="Close" aria-label="Close"><i class="fas fa-xmark"></i></button>
+      </div>
+    </div>
+    <div id="sheetviewer-status" class="pdfviewer-status">Loading spreadsheet…</div>
+    <div id="sheetviewer-wrap" class="sheetviewer-wrap hidden">
+      <table id="sheetviewer-table" class="sheetviewer-table"></table>
+    </div>
+  </div>
+</div>
+
+<div id="notif-backdrop" class="sheet-backdrop hidden"></div>
+<div id="notif-panel" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Notifications">
+  <div class="sheet-handle"></div>
+  <div class="sheet-body">
+    <div class="sheet-header">
+      <div class="form-title" style="margin:0;">Notifications</div>
+      <button type="button" id="notif-close" class="btn btn-ghost" style="padding:.35rem .6rem;" aria-label="Close">✕</button>
+    </div>
+    <div class="form-actions" style="margin-top:0;margin-bottom:1rem;">
+      <button type="button" class="btn btn-ghost" id="notif-mark-all">Mark all read</button>
+    </div>
+    <div id="notif-list" class="stack-list"></div>
+  </div>
+</div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="app.js?v=10"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# User-uploaded files (kept locally, not versioned)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# PHP session cache (auto-created at runtime)
+backend/sessions/
+
+# OS & editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment overrides (never commit secrets)
+.env
+.env.local
+*.env
+
+# Claude Code local settings
+.claude/
+
+# Codex / editor metadata
+.codex
+
+# Backup folder with hardcoded credentials
+backup/
